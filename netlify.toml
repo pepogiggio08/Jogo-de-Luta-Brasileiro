@@ -1,0 +1,6 @@
+# Static Phaser 3 game (plain HTML + native ES modules, no bundler).
+# The site lives in the subfolder below and is served as-is, so no build
+# command is required.
+[build]
+  publish = "pepogiggio08 Jogo-de-Luta-Brasileiro main Jogo_De_Luta (1)"
+  command = ""
