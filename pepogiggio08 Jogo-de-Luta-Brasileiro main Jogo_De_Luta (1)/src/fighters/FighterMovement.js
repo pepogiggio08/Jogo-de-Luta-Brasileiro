@@ -148,6 +148,17 @@ export default class FighterMovement {
             this.fighter.state === FighterState.LANDING
         ) return;
 
+        // Durante um golpe a postura fica travada: soltar ↓ no
+        // meio de um ataque agachado não encerra o agachamento.
+        // Ao fim do golpe, o finishAttack volta para CROUCH e a
+        // saída acontece normalmente no quadro seguinte.
+        const state = this.fighter.state;
+
+        if (
+            state === FighterState.ATTACK ||
+            state === FighterState.RECOVERY
+        ) return;
+
         if (!isDown) {
             if (this.isCrouching && !this.isCrouchTransitioning) {
                 this.endCrouch();
