@@ -81,6 +81,7 @@ const STATE_TRANSITIONS = Object.freeze({
         FighterState.CROUCH,
         FighterState.JUMP,
         FighterState.ATTACK,
+        FighterState.BLOCK,
         FighterState.HIT
     ],
 
@@ -89,6 +90,7 @@ const STATE_TRANSITIONS = Object.freeze({
         FighterState.CROUCH,
         FighterState.JUMP,
         FighterState.ATTACK,
+        FighterState.BLOCK,
         FighterState.HIT
     ],
 
@@ -96,6 +98,7 @@ const STATE_TRANSITIONS = Object.freeze({
         FighterState.IDLE,
         FighterState.WALK,
         FighterState.ATTACK,
+        FighterState.BLOCK,
         FighterState.HIT
     ],
 
@@ -117,6 +120,8 @@ const STATE_TRANSITIONS = Object.freeze({
     ],
 
     [FighterState.BLOCK]: [
+        FighterState.IDLE,
+        FighterState.CROUCH,
         FighterState.HIT
     ],
 

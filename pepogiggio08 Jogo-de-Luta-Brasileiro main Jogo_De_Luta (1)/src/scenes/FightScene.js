@@ -106,8 +106,13 @@ export default class FightScene extends Phaser.Scene {
         this.debugKeys = this.input.keyboard.addKeys({
             applyHitstun: Phaser.Input.Keyboard.KeyCodes.F6,
             attackTim: Phaser.Input.Keyboard.KeyCodes.F7,
-            simultaneousAttack: Phaser.Input.Keyboard.KeyCodes.F8
+            simultaneousAttack: Phaser.Input.Keyboard.KeyCodes.F8,
+            dummyGuard: Phaser.Input.Keyboard.KeyCodes.F9
         });
+
+        // TESTE: defesa do lutador não controlado (F9).
+        // "off" | "high" (em pé) | "low" (agachado).
+        this.dummyGuardMode = "off";
         // Dados dos personagens.
         const fighterData = [
             timMaia,
@@ -180,6 +185,43 @@ export default class FightScene extends Phaser.Scene {
         console.log(
             `Jogador controla: ${this.fighters[this.playerIndex].name}`
         );
+    }
+
+    // TESTE: F9 alterna a defesa do lutador não controlado
+    // entre desligada, em pé e agachada. Ele apenas segura
+    // "para trás", sem andar.
+    updateDummyGuard() {
+        const modes = ["off", "high", "low"];
+
+        const dummy = this.fighters[1 - this.playerIndex];
+        const previousMode = this.dummyGuardMode;
+
+        if (
+            Phaser.Input.Keyboard.JustDown(
+                this.debugKeys.dummyGuard
+            )
+        ) {
+            const index = modes.indexOf(this.dummyGuardMode);
+
+            this.dummyGuardMode =
+                modes[(index + 1) % modes.length];
+
+            console.log(
+                `[TESTE] Defesa do boneco: ${this.dummyGuardMode}`
+            );
+        }
+
+        const mode = this.dummyGuardMode;
+
+        dummy.blockController.setGuardInput(
+            mode === "off" ? 0 : -dummy.facing
+        );
+
+        if (mode === "low") {
+            dummy.movement.setCrouch(true);
+        } else if (previousMode === "low") {
+            dummy.movement.setCrouch(false);
+        }
     }
 
     checkFightEnd() {
@@ -305,6 +347,8 @@ export default class FightScene extends Phaser.Scene {
             this.switchPlayer();
         }
 
+        this.updateDummyGuard();
+
         const playerCommands = {
             horizontal: input.horizontal,
             jumpPressed: input.jumpPressed,
@@ -387,6 +431,11 @@ export default class FightScene extends Phaser.Scene {
         // Atualização do hitstun.
         for (const controller of this.fighterControllers) {
             controller.updateHitstun(delta);
+        }
+
+        // Atualização do blockstun.
+        for (const controller of this.fighterControllers) {
+            controller.updateBlock(delta);
         }
 
         // Atualização visual.

@@ -4,6 +4,7 @@ import FighterStateMachine from "./FighterStateMachine.js";
 import FighterMovement from "./FighterMovement.js";
 import AttackController from "./controllers/AttackController.js";
 import HitstunController from "./controllers/HitstunController.js";
+import BlockController from "./controllers/BlockController.js";
 import Pushbox from "../combat/Pushbox.js";
 import Hurtbox from "../combat/Hurtbox.js";
 
@@ -115,6 +116,7 @@ export default class Fighter {
         this.movement = null;
         this.attackController = null;
         this.hitstunController = null;
+        this.blockController = null;
     }
 
     initializeMovement(arena) {
@@ -143,6 +145,16 @@ export default class Fighter {
         }
 
         this.hitstunController = new HitstunController(this);
+    }
+
+    initializeBlockController() {
+        if (this.blockController !== null) {
+            throw new Error(
+                "Controlador de defesa já inicializado."
+            );
+        }
+
+        this.blockController = new BlockController(this);
     }
 
     get state() {

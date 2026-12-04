@@ -20,6 +20,7 @@ export default class FighterController {
         this.movement = fighter.movement;
         this.attackController = fighter.attackController;
         this.hitstunController = fighter.hitstunController;
+        this.blockController = fighter.blockController;
         this.view = view;
         this.animationController = animationController;
 
@@ -41,6 +42,12 @@ export default class FighterController {
             );
         }
 
+        if (!this.blockController) {
+            throw new Error(
+                "FighterController exige controlador de defesa inicializado."
+            );
+        }
+
         if (
             !this.view ||
             typeof this.view.update !== "function"
@@ -53,6 +60,13 @@ export default class FighterController {
 
     handleCommands(commands, delta) {
         if (this.fighter.isDefeated()) return;
+
+        // Segurar para trás é a intenção de defesa.
+        this.blockController.setGuardInput(commands.horizontal);
+
+        // Durante o blockstun o lutador não age e mantém
+        // a postura em que defendeu.
+        if (this.blockController.isBlocking()) return;
 
         const isAirborne =
             this.fighter.state === FighterState.JUMP;
@@ -103,6 +117,12 @@ export default class FighterController {
         if (this.fighter.isDefeated()) return;
 
         this.hitstunController.update(delta);
+    }
+
+    updateBlock(delta) {
+        if (this.fighter.isDefeated()) return;
+
+        this.blockController.update(delta);
     }
     
     updateAnimation(input, delta) {
