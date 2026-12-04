@@ -96,6 +96,7 @@ export default class DebugOverlay {
             `Debug: ${modes[this.boxMode]} (F3)`,
             `Ocultar/Mostrar: F4`,
             `Estado: ${fighter.state}`,
+            `Postura: ${fighter.posture}`,
             `Posicao X: ${fighter.x.toFixed(1)}`,
             `Posicao Y: ${fighter.y.toFixed(1)}`,
             `Velocidade X: ${movement.velocityX.toFixed(1)}`,
