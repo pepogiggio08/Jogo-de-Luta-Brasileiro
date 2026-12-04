@@ -24,8 +24,19 @@ export default class BodyBox {
         this.offsetY = offsetY;
     }
 
+    // O offsetX é medido para a frente do lutador e é
+    // espelhado conforme a direção (facing). Objetos sem
+    // facing, como posições projetadas, contam como 1.
     getBounds(fighter) {
-        const centerX = fighter.x + this.offsetX;
+        const facing = fighter.facing ?? 1;
+
+        if (facing !== 1 && facing !== -1) {
+            throw new Error(
+                `Direção inválida ao calcular caixa: ${fighter.id}`
+            );
+        }
+
+        const centerX = fighter.x + this.offsetX * facing;
 
         const left = centerX - this.width / 2;
         const right = centerX + this.width / 2;
