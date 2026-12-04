@@ -63,7 +63,9 @@ export default class AttackSystem {
                 attacker,
                 defender,
                 baseDamage: attackController.getCurrentDamage(),
-                knockback: attackController.getCurrentKnockback()
+                knockback: attackController.getCurrentKnockback(),
+                level: attackController.getCurrentLevel(),
+                blockstun: attackController.getCurrentBlockstun()
             });
         }
 
@@ -73,8 +75,25 @@ export default class AttackSystem {
                 attacker,
                 defender,
                 baseDamage,
-                knockback
+                knockback,
+                level,
+                blockstun
             } = hit;
+
+            // Defesa: o golpe defendido não causa dano nem
+            // hitstun, mas mantém o empurrão.
+            if (defender.blockController.tryBlock(level, blockstun)) {
+                this.applyKnockback(attacker, defender, knockback);
+
+                console.log("[DEFESA]", {
+                    attacker: attacker.name,
+                    defender: defender.name,
+                    level,
+                    posture: defender.posture
+                });
+
+                continue;
+            }
 
             const damage =
                 baseDamage * attacker.damageMultiplier;
@@ -84,28 +103,32 @@ export default class AttackSystem {
             // Personagens derrotados não recebem novos efeitos.
             if (defender.isDefeated()) continue;
 
-            // Direção do impulso: para longe do atacante.
-            const direction =
-                Math.sign(defender.x - attacker.x) ||
-                attacker.facing;
-
-            if (knockback > 0) {
-                defender.movement.setForcedVelocityX(
-                    direction * knockback
-                );
-
-                console.log("[KNOCKBACK APLICADO]", {
-                    attacker: attacker.name,
-                    defender: defender.name,
-                    direction,
-                    knockback,
-                    forcedVelocityX:
-                        defender.movement.forcedVelocityX
-                });
-            }
+            this.applyKnockback(attacker, defender, knockback);
 
             defender.hitstunController.start();
         }
+    }
+
+    applyKnockback(attacker, defender, knockback) {
+        if (knockback <= 0) return;
+
+        // Direção do impulso: para longe do atacante.
+        const direction =
+            Math.sign(defender.x - attacker.x) ||
+            attacker.facing;
+
+        defender.movement.setForcedVelocityX(
+            direction * knockback
+        );
+
+        console.log("[KNOCKBACK APLICADO]", {
+            attacker: attacker.name,
+            defender: defender.name,
+            direction,
+            knockback,
+            forcedVelocityX:
+                defender.movement.forcedVelocityX
+        });
     }
 
     intersects(a, b) {

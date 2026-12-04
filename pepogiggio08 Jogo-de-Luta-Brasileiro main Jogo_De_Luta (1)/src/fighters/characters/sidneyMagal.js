@@ -213,18 +213,24 @@ const sidneyMagal = {
         }
     },
 
+    // Sem valores "crouching": usa a caixa de pé até
+    // o Sidney ganhar dimensões próprias de agachamento.
     pushbox: {
-        width: 50,
-        height: 120,
-        offsetX: 0,
-        offsetY: 0
+        standing: {
+            width: 50,
+            height: 120,
+            offsetX: 0,
+            offsetY: 0
+        }
     },
 
     hurtbox: {
-        width: 50,
-        height: 120,
-        offsetX: 0,
-        offsetY: 0
+        standing: {
+            width: 50,
+            height: 120,
+            offsetX: 0,
+            offsetY: 0
+        }
     },
 
     behavior: {

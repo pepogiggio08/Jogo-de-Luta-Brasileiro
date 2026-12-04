@@ -10,6 +10,7 @@ export default class AttackController {
 
         this.currentAttack = null;
         this.currentHitbox = null;
+        this.currentLevel = null;
 
         this.phase = null;
         this.elapsedTime = 0;
@@ -58,6 +59,10 @@ export default class AttackController {
             );
         }
 
+        // A altura depende da postura no início do golpe,
+        // então é calculada antes da troca para ATTACK.
+        const level = this.resolveAttackLevel(attackData);
+
         if (
             !this.fighter.stateMachine.transition(
                 FighterState.ATTACK
@@ -67,6 +72,7 @@ export default class AttackController {
         }
 
         this.currentAttack = attackData;
+        this.currentLevel = level;
         this.currentHitbox = new Hitbox(
             attackData.hitbox
         );
@@ -122,6 +128,7 @@ export default class AttackController {
     finishAttack() {
         this.currentAttack = null;
         this.currentHitbox = null;
+        this.currentLevel = null;
 
         this.phase = null;
         this.elapsedTime = 0;
@@ -153,6 +160,7 @@ export default class AttackController {
 
         this.currentAttack = null;
         this.currentHitbox = null;
+        this.currentLevel = null;
 
         this.phase = null;
         this.elapsedTime = 0;
@@ -172,6 +180,39 @@ export default class AttackController {
         if (this.currentAttack === null) return 0;
 
         return this.currentAttack.damage;
+    }
+
+    getCurrentLevel() {
+        return this.currentLevel;
+    }
+
+    getCurrentBlockstun() {
+        if (this.currentAttack === null) return undefined;
+
+        return this.currentAttack.blockstun;
+    }
+
+    // Altura do golpe para a defesa: "high", "mid" ou "low".
+    // Um campo "level" nos dados do ataque tem prioridade.
+    // Padrão: golpe aéreo é alto (defesa em pé), chute
+    // agachado é baixo (defesa agachada), o resto é médio.
+    resolveAttackLevel(attackData) {
+        if (attackData.level) return attackData.level;
+
+        const movement = this.fighter.movement;
+
+        if (this.fighter.state === FighterState.JUMP) {
+            return "high";
+        }
+
+        const isCrouching =
+            movement.isCrouching || movement.isCrouchTransitioning;
+
+        if (isCrouching && attackData.id?.endsWith("kick")) {
+            return "low";
+        }
+
+        return "mid";
     }
 
     getCurrentKnockback() {
@@ -232,6 +273,20 @@ export default class AttackController {
         if (
             !Number.isFinite(data.damage) ||
             data.damage <= 0
+        ) {
+            return false;
+        }
+
+        if (
+            data.level !== undefined &&
+            !["high", "mid", "low"].includes(data.level)
+        ) {
+            return false;
+        }
+
+        if (
+            data.blockstun !== undefined &&
+            (!Number.isInteger(data.blockstun) || data.blockstun < 1)
         ) {
             return false;
         }

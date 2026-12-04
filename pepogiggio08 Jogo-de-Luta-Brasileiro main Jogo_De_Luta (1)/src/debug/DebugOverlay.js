@@ -64,9 +64,12 @@ export default class DebugOverlay {
             }
 
             if (this.boxMode === 0 || this.boxMode === 2) {
+                // Branca durante o blockstun.
                 this.drawBox(
                     fighter.hurtbox.getBounds(fighter),
-                    0xff3333
+                    fighter.blockController.isBlocking()
+                        ? 0xffffff
+                        : 0xff3333
                 );
             }
         }
@@ -84,6 +87,14 @@ export default class DebugOverlay {
         const fighter = this.fighters[this.scene.playerIndex];
         const movement = fighter.movement;
 
+        const guardLabels = {
+            high: "Alta",
+            low: "Baixa",
+            off: "Desligada"
+        };
+
+        const guard = fighter.blockController.getGuardLevel();
+
         const modes = [
             "Todas",
             "Pushboxes",
@@ -96,6 +107,9 @@ export default class DebugOverlay {
             `Debug: ${modes[this.boxMode]} (F3)`,
             `Ocultar/Mostrar: F4`,
             `Estado: ${fighter.state}`,
+            `Postura: ${fighter.posture}`,
+            `Defesa: ${guard ? guardLabels[guard] : "-"}`,
+            `Defesa do boneco (F9): ${guardLabels[this.scene.dummyGuardMode]}`,
             `Posicao X: ${fighter.x.toFixed(1)}`,
             `Posicao Y: ${fighter.y.toFixed(1)}`,
             `Velocidade X: ${movement.velocityX.toFixed(1)}`,

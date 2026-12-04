@@ -44,6 +44,7 @@ export default class FighterFactory {
         fighter.initializeMovement(arena);
         fighter.initializeAttackController();
         fighter.initializeHitstunController();
+        fighter.initializeBlockController();
 
         // Representação visual
         const view = new FighterView(

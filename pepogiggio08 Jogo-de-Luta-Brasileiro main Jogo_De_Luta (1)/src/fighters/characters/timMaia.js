@@ -219,18 +219,40 @@ const timMaia = {
         }
     },
 
+    // Caixas por postura. "crouching" vale desde o início da
+    // transição de entrada até o fim da transição de saída.
+    // A Pushbox agachada muda só a altura, para não gerar
+    // empurrões laterais ao agachar encostado no adversário.
     pushbox: {
-        width: 40,
-        height: 100,
-        offsetX: 0,
-        offsetY: 0
+        standing: {
+            width: 40,
+            height: 100,
+            offsetX: 0,
+            offsetY: 0
+        },
+
+        crouching: {
+            width: 40,
+            height: 70,
+            offsetX: 0,
+            offsetY: 0
+        }
     },
 
     hurtbox: {
-        width: 40,
-        height: 100,
-        offsetX: 0,
-        offsetY: 0
+        standing: {
+            width: 40,
+            height: 100,
+            offsetX: 0,
+            offsetY: 0
+        },
+
+        crouching: {
+            width: 40,
+            height: 70,
+            offsetX: 0,
+            offsetY: 0
+        }
     },
 
     archetype: "heavy"

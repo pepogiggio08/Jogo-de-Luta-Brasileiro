@@ -4,8 +4,35 @@ import FighterStateMachine from "./FighterStateMachine.js";
 import FighterMovement from "./FighterMovement.js";
 import AttackController from "./controllers/AttackController.js";
 import HitstunController from "./controllers/HitstunController.js";
+import BlockController from "./controllers/BlockController.js";
 import Pushbox from "../combat/Pushbox.js";
 import Hurtbox from "../combat/Hurtbox.js";
+
+const POSTURES = Object.freeze(["standing", "crouching"]);
+
+// Cria uma caixa por postura a partir dos dados do personagem.
+// Posturas sem dados próprios reutilizam a caixa "standing".
+function createPostureBoxes(BoxClass, config, label, fighterId) {
+    if (!config?.standing) {
+        throw new Error(
+            `${label} sem postura "standing": ${fighterId}`
+        );
+    }
+
+    const boxes = {};
+
+    for (const posture of POSTURES) {
+        boxes[posture] = config[posture]
+            ? new BoxClass(config[posture])
+            : null;
+    }
+
+    for (const posture of POSTURES) {
+        boxes[posture] ??= boxes.standing;
+    }
+
+    return Object.freeze(boxes);
+}
 
 export default class Fighter {
     constructor(config) {
@@ -58,8 +85,21 @@ export default class Fighter {
 
         this.attacks = character.attacks ?? {};
 
-        this.pushbox = new Pushbox(character.pushbox);
-        this.hurtbox = new Hurtbox(character.hurtbox);
+        // Caixas por postura. Os sistemas acessam a caixa
+        // atual pelos getters "pushbox" e "hurtbox".
+        this.pushboxes = createPostureBoxes(
+            Pushbox,
+            character.pushbox,
+            "Pushbox",
+            this.id
+        );
+
+        this.hurtboxes = createPostureBoxes(
+            Hurtbox,
+            character.hurtbox,
+            "Hurtbox",
+            this.id
+        );
 
         // Posição.
         this.x = config.x;
@@ -76,6 +116,7 @@ export default class Fighter {
         this.movement = null;
         this.attackController = null;
         this.hitstunController = null;
+        this.blockController = null;
     }
 
     initializeMovement(arena) {
@@ -106,8 +147,41 @@ export default class Fighter {
         this.hitstunController = new HitstunController(this);
     }
 
+    initializeBlockController() {
+        if (this.blockController !== null) {
+            throw new Error(
+                "Controlador de defesa já inicializado."
+            );
+        }
+
+        this.blockController = new BlockController(this);
+    }
+
     get state() {
         return this.stateMachine.getState();
+    }
+
+    // Agachado desde o início da transição de entrada
+    // até o fim da transição de saída.
+    get posture() {
+        const movement = this.movement;
+
+        if (
+            movement &&
+            (movement.isCrouching || movement.isCrouchTransitioning)
+        ) {
+            return "crouching";
+        }
+
+        return "standing";
+    }
+
+    get pushbox() {
+        return this.pushboxes[this.posture];
+    }
+
+    get hurtbox() {
+        return this.hurtboxes[this.posture];
     }
 
     setFacing(direction) {
