@@ -125,7 +125,7 @@ export default class FighterController {
         this.blockController.update(delta);
     }
     
-    updateAnimation(input, delta) {
+    updateAnimation(delta) {
         if (!this.animationController) return;
 
         const currentState = this.fighter.state;

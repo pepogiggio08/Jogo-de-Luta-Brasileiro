@@ -14,6 +14,20 @@ import CameraController from "../camera/CameraController.js";
 import FighterVisualConfig from "../fighters/configs/FighterVisualConfig.js";
 import FighterEvents from "../fighters/FighterEvents.js";
 
+// A simulação da luta avança em passos fixos de 1/60 s,
+// independente da taxa de quadros do monitor. É a base do
+// online: as duas máquinas precisam calcular a mesma luta.
+const SIMULATION_STEP_MS = 1000 / 60;
+
+// Folga para o jitter do relógio do navegador: um quadro de
+// 16,4 ms ainda conta como um passo, em vez de alternar
+// entre 0 e 2 passos.
+const STEP_TOLERANCE_MS = 0.5;
+
+// Depois de uma travada longa (aba em segundo plano, etc.),
+// não tenta recuperar mais que isso de uma vez.
+const MAX_STEPS_PER_FRAME = 4;
+
 export default class FightScene extends Phaser.Scene {
     constructor() {
         super("FightScene");
@@ -108,8 +122,11 @@ export default class FightScene extends Phaser.Scene {
             applyHitstun: Phaser.Input.Keyboard.KeyCodes.F6,
             attackTim: Phaser.Input.Keyboard.KeyCodes.F7,
             simultaneousAttack: Phaser.Input.Keyboard.KeyCodes.F8,
-            dummyGuard: Phaser.Input.Keyboard.KeyCodes.F9
+            dummyGuard: Phaser.Input.Keyboard.KeyCodes.F9,
+            switchFighter: Phaser.Input.Keyboard.KeyCodes.TAB
         });
+
+        this.stepAccumulator = 0;
 
         // TESTE: defesa do lutador não controlado (F9).
         // "off" | "high" (em pé) | "low" (agachado).
@@ -305,20 +322,45 @@ export default class FightScene extends Phaser.Scene {
     }
 
     update(time, delta) {
-        if (this.isFightOver) {
-            for (const controller of this.fighterControllers) {
-                controller.updateVisuals();
-            }
-
-            this.debugOverlay.update(
-                this.collisionSystem.debugInfo,
-                this.attackSystem.debugInfo
+        if (!this.isFightOver) {
+            this.stepAccumulator = Math.min(
+                this.stepAccumulator + delta,
+                SIMULATION_STEP_MS * MAX_STEPS_PER_FRAME
             );
 
-            return;
+            while (
+                this.stepAccumulator >=
+                    SIMULATION_STEP_MS - STEP_TOLERANCE_MS &&
+                !this.isFightOver
+            ) {
+                this.stepAccumulator -= SIMULATION_STEP_MS;
+                this.simulateStep(SIMULATION_STEP_MS);
+            }
         }
 
-        const input = this.inputController.read();
+        // Visual: uma vez por quadro desenhado.
+        for (const controller of this.fighterControllers) {
+            controller.updateVisuals();
+        }
+
+        this.debugOverlay.update(
+            this.collisionSystem.debugInfo,
+            this.attackSystem.debugInfo
+        );
+    }
+
+    // Comandos que cada lutador recebe neste passo.
+    // null = lutador sem controle (o boneco de teste).
+    // No online, cada índice virá do teclado local ou da rede.
+    getPlayerCommands(localCommands) {
+        return this.fighters.map((fighter, index) =>
+            index === this.playerIndex ? localCommands : null
+        );
+    }
+
+    // Um passo fixo da luta. delta é sempre SIMULATION_STEP_MS.
+    simulateStep(delta) {
+        const localCommands = this.inputController.read();
 
         // TESTE: aplicar hitstun no lutador controlado com F6.
         if (
@@ -391,30 +433,29 @@ export default class FightScene extends Phaser.Scene {
             });
         }
 
-        if (input.switchFighterPressed) {
+        // TESTE: TAB troca o lutador controlado.
+        if (
+            Phaser.Input.Keyboard.JustDown(
+                this.debugKeys.switchFighter
+            )
+        ) {
             this.switchPlayer();
         }
 
         this.updateDummyGuard();
 
-        const playerCommands = {
-            horizontal: input.horizontal,
-            jumpPressed: input.jumpPressed,
-            crouchDown: input.crouchDown,
-
-            lightPunchPressed: input.lightPunchPressed,
-            mediumPunchPressed: input.mediumPunchPressed,
-            heavyPunchPressed: input.heavyPunchPressed,
-
-            lightKickPressed: input.lightKickPressed,
-            mediumKickPressed: input.mediumKickPressed,
-            heavyKickPressed: input.heavyKickPressed
-        };
-
-        this.fighterControllers[this.playerIndex].handleCommands(
-            playerCommands,
-            delta
+        const playerCommands = this.getPlayerCommands(
+            localCommands
         );
+
+        for (let i = 0; i < this.fighters.length; i++) {
+            if (!playerCommands[i]) continue;
+
+            this.fighterControllers[i].handleCommands(
+                playerCommands[i],
+                delta
+            );
+        }
 
         // Atualização da física.
         for (const fighter of this.fighters) {
@@ -486,20 +527,9 @@ export default class FightScene extends Phaser.Scene {
             controller.updateBlock(delta);
         }
 
-        // Atualização visual.
-        for (const controller of this.fighterControllers) {
-            controller.updateVisuals();
-        }
-
         // Atualização das animações de todos os lutadores.
         for (const controller of this.fighterControllers) {
-            controller.updateAnimation(input, delta);
+            controller.updateAnimation(delta);
         }
-
-        // Atualização do debug físico.
-        this.debugOverlay.update(
-            this.collisionSystem.debugInfo,
-            this.attackSystem.debugInfo
-        );
     }
 }
