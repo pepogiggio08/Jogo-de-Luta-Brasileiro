@@ -128,7 +128,8 @@ const STATE_TRANSITIONS = Object.freeze({
     [FighterState.HIT]: [
         FighterState.IDLE,
         FighterState.WALK,
-        FighterState.JUMP
+        FighterState.JUMP,
+        FighterState.CROUCH
     ],
 
     [FighterState.RECOVERY]: [

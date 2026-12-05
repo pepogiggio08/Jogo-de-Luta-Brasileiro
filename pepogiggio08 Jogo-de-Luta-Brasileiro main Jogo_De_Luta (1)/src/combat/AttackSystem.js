@@ -1,3 +1,5 @@
+import { getDefaultHitstun } from "../fighters/controllers/HitstunController.js";
+
 
 export default class AttackSystem {
     constructor() {
@@ -65,7 +67,9 @@ export default class AttackSystem {
                 baseDamage: attackController.getCurrentDamage(),
                 knockback: attackController.getCurrentKnockback(),
                 level: attackController.getCurrentLevel(),
-                blockstun: attackController.getCurrentBlockstun()
+                blockstun: attackController.getCurrentBlockstun(),
+                strength: attackController.getCurrentStrength(),
+                hitstun: attackController.getCurrentHitstun()
             });
         }
 
@@ -77,7 +81,9 @@ export default class AttackSystem {
                 baseDamage,
                 knockback,
                 level,
-                blockstun
+                blockstun,
+                strength,
+                hitstun
             } = hit;
 
             // Defesa: o golpe defendido não causa dano nem
@@ -105,12 +111,25 @@ export default class AttackSystem {
 
             this.applyKnockback(attacker, defender, knockback);
 
-            defender.hitstunController.start();
+            defender.hitstunController.start(
+                hitstun ?? getDefaultHitstun(strength),
+                strength
+            );
         }
     }
 
-    applyKnockback(attacker, defender, knockback) {
-        if (knockback <= 0) return;
+    // O empurrão dos dados do ataque vale para um lutador de
+    // peso 1. Lutadores mais pesados são empurrados menos e
+    // os mais leves, mais (velocidade = knockback / peso).
+    applyKnockback(attacker, defender, baseKnockback) {
+        if (baseKnockback <= 0) return;
+
+        const weight =
+            Number.isFinite(defender.weight) && defender.weight > 0
+                ? defender.weight
+                : 1;
+
+        const knockback = baseKnockback / weight;
 
         // Direção do impulso: para longe do atacante.
         const direction =
@@ -125,6 +144,7 @@ export default class AttackSystem {
             attacker: attacker.name,
             defender: defender.name,
             direction,
+            baseKnockback,
             knockback,
             forcedVelocityX:
                 defender.movement.forcedVelocityX

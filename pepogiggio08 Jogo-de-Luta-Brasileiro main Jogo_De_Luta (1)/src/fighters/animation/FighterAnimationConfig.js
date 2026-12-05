@@ -139,6 +139,23 @@ const FighterAnimationConfig = {
                 repeat: 0
             },
 
+            // Reações ao golpe (hitstun): ainda sem arte.
+            // Para ativar, carregue a textura no BootScene,
+            // descomente a animação e a sequência
+            // correspondente abaixo. Use repeat: 0: o último
+            // frame fica parado até o fim do hitstun.
+            // {
+            //     key: "tim-hit-stand-light",
+            //     texture: "tim-hit-stand-light",
+            //     start: 0,
+            //     end: 3,
+            //     frameRate: 24,
+            //     repeat: 0
+            // },
+            // (mesmo formato para tim-hit-stand-heavy,
+            // tim-hit-crouch-light, tim-hit-crouch-heavy
+            // e tim-hit-air)
+
         ],
         
 
@@ -160,6 +177,15 @@ const FighterAnimationConfig = {
             crouchKick: "tim-crouch-kick",
             blockHigh: "tim-block-high",
             blockLow: "tim-block-low",
+
+            // Reações ao golpe. Todas opcionais e independentes:
+            // a que faltar cai na mais próxima (leve <-> pesada;
+            // aérea -> em pé). Golpe médio usa a reação pesada.
+            // hitStandLight: "tim-hit-stand-light",
+            // hitStandHeavy: "tim-hit-stand-heavy",
+            // hitCrouchLight: "tim-hit-crouch-light",
+            // hitCrouchHeavy: "tim-hit-crouch-heavy",
+            // hitAir: "tim-hit-air",
         },
 
         behavior: {

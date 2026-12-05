@@ -1,6 +1,7 @@
 
 import FighterState from "../FighterState.js";
 import Hitbox from "../../combat/AttackBox.js";
+import { HIT_STRENGTHS } from "./HitstunController.js";
 
 const FRAME_DURATION = 1000 / 60;
 
@@ -221,6 +222,22 @@ export default class AttackController {
         return this.currentAttack.knockback ?? 0;
     }
 
+    // Força do golpe ("light", "medium" ou "heavy"). Define a
+    // reação visual de quem apanha e o hitstun padrão.
+    getCurrentStrength() {
+        if (this.currentAttack === null) return undefined;
+
+        return this.currentAttack.strength ?? "medium";
+    }
+
+    // Hitstun em frames definido nos dados do ataque, ou
+    // undefined para usar o padrão da força do golpe.
+    getCurrentHitstun() {
+        if (this.currentAttack === null) return undefined;
+
+        return this.currentAttack.hitstun;
+    }
+
     registerHit() {
         if (this.phase !== "active") return false;
         if (this.hasHit) return false;
@@ -287,6 +304,20 @@ export default class AttackController {
         if (
             data.blockstun !== undefined &&
             (!Number.isInteger(data.blockstun) || data.blockstun < 1)
+        ) {
+            return false;
+        }
+
+        if (
+            data.strength !== undefined &&
+            !HIT_STRENGTHS.includes(data.strength)
+        ) {
+            return false;
+        }
+
+        if (
+            data.hitstun !== undefined &&
+            (!Number.isInteger(data.hitstun) || data.hitstun < 1)
         ) {
             return false;
         }
