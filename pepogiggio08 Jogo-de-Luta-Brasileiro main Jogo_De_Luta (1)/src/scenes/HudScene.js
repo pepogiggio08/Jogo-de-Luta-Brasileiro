@@ -3,12 +3,17 @@
 // "fighter-health-changed", "fight-over". Não altera
 // nenhum estado do combate.
 
+import FighterVisualConfig from "../fighters/configs/FighterVisualConfig.js";
+
 const LAYOUT = Object.freeze({
     margin: 8,
     centerGap: 36,
     barY: 10,
     barHeight: 8,
-    border: 1
+    border: 1,
+    portraitSize: 32,
+    portraitY: 4,
+    portraitGap: 4
 });
 
 const COLORS = Object.freeze({
@@ -41,8 +46,12 @@ export default class HudScene extends Phaser.Scene {
         const fighters = this.fightScene.fighters;
         const width = this.scale.width;
 
+        // Retrato no canto externo; a barra começa depois dele.
+        const portraitSpace = LAYOUT.portraitSize + LAYOUT.portraitGap;
+
         const barWidth =
-            (width - LAYOUT.margin * 2 - LAYOUT.centerGap) / 2;
+            (width - LAYOUT.margin * 2 - LAYOUT.centerGap) / 2 -
+            portraitSpace;
 
         this.graphics = this.add.graphics();
 
@@ -53,14 +62,18 @@ export default class HudScene extends Phaser.Scene {
             fighter,
             side: index === 0 ? "left" : "right",
             x: index === 0
-                ? LAYOUT.margin
-                : width - LAYOUT.margin - barWidth,
+                ? LAYOUT.margin + portraitSpace
+                : width - LAYOUT.margin - portraitSpace - barWidth,
             width: barWidth,
             health: fighter.health,
             maxHealth: fighter.maxHealth,
             recentHealth: fighter.health,
             recentDelay: 0
         }));
+
+        for (const bar of this.bars) {
+            this.createPortrait(bar);
+        }
 
         const textStyle = {
             fontSize: "8px",
@@ -106,6 +119,38 @@ export default class HudScene extends Phaser.Scene {
         });
 
         this.draw();
+    }
+
+    // O retrato vem dos dados visuais de cada personagem,
+    // então trocar o lutador troca o retrato. O da direita
+    // é espelhado para olhar para o centro, como no SF II.
+    createPortrait(bar) {
+        const key = FighterVisualConfig[bar.fighter.id]?.portrait;
+        const size = LAYOUT.portraitSize;
+        const y = LAYOUT.portraitY;
+
+        const x = bar.side === "left"
+            ? LAYOUT.margin
+            : this.scale.width - LAYOUT.margin - size;
+
+        // Moldura igual à da barra.
+        this.add
+            .rectangle(x - 1, y - 1, size + 2, size + 2, COLORS.border)
+            .setOrigin(0);
+
+        if (!key || !this.textures.exists(key)) {
+            // Personagem sem retrato: só o fundo.
+            this.add
+                .rectangle(x, y, size, size, COLORS.background)
+                .setOrigin(0);
+            return;
+        }
+
+        this.add
+            .image(x, y, key)
+            .setOrigin(0)
+            .setDisplaySize(size, size)
+            .setFlipX(bar.side === "right");
     }
 
     onHealthChanged({ fighter, health, maxHealth }) {
