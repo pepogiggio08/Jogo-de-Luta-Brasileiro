@@ -12,6 +12,7 @@ import AttackSystem from "../combat/AttackSystem.js";
 import CameraController from "../camera/CameraController.js";
 
 import FighterVisualConfig from "../fighters/configs/FighterVisualConfig.js";
+import FighterEvents from "../fighters/FighterEvents.js";
 
 export default class FightScene extends Phaser.Scene {
     constructor() {
@@ -159,6 +160,33 @@ export default class FightScene extends Phaser.Scene {
         this.winner = null;
         this.loser = null;
 
+        // Repassa os eventos de vida dos lutadores para a
+        // cena, onde o HUD e o sistema de partida escutam
+        // sem conhecer os lutadores por dentro.
+        for (const fighter of this.fighters) {
+            fighter.events.on(
+                FighterEvents.HEALTH_CHANGED,
+                payload => this.events.emit(
+                    "fighter-health-changed",
+                    payload
+                )
+            );
+
+            fighter.events.on(
+                FighterEvents.KO,
+                payload => {
+                    console.log(`[KO] ${payload.fighter.name}`);
+                    this.events.emit("fighter-ko", payload);
+                }
+            );
+        }
+
+        this.events.once("shutdown", () => {
+            for (const fighter of this.fighters) {
+                fighter.events.removeAllListeners();
+            }
+        });
+
         // Controlador da câmera.
         this.cameraController = new CameraController(
             this,
@@ -227,21 +255,33 @@ export default class FightScene extends Phaser.Scene {
     checkFightEnd() {
         if (this.isFightOver) return;
 
-        const defeatedFighter = this.fighters.find(
+        const defeated = this.fighters.filter(
             fighter => fighter.isDefeated()
         );
 
-        if (!defeatedFighter) return;
+        if (defeated.length === 0) return;
 
         this.isFightOver = true;
-        this.loser = defeatedFighter;
-        this.winner = this.fighters.find(
-            fighter => fighter !== defeatedFighter
-        );
+
+        // Os dois caíram no mesmo frame: empate (double KO).
+        if (defeated.length === 2) {
+            this.winner = null;
+            this.loser = null;
+        } else {
+            this.loser = defeated[0];
+            this.winner = this.fighters.find(
+                fighter => fighter !== this.loser
+            );
+        }
 
         console.log("LUTA ENCERRADA!", {
-            winner: this.winner.name,
-            loser: this.loser.name
+            winner: this.winner?.name ?? "empate",
+            loser: this.loser?.name ?? "empate"
+        });
+
+        this.events.emit("fight-over", {
+            winner: this.winner,
+            loser: this.loser
         });
     }
 
