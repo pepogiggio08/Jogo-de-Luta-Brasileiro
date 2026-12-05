@@ -478,10 +478,20 @@ export default class FighterAnimationController {
                 : postureGroup.heavy;
 
         for (const name of candidates) {
-            if (this.sequences[name]) return this.sequences[name];
+            const key = this.sequences[name];
+
+            if (key && this.isAnimationPlayable(key)) return key;
         }
 
         return null;
+    }
+
+    // Uma animação sem frames (textura que não carregou, por
+    // exemplo barrada por um bloqueador) quebraria o play.
+    isAnimationPlayable(key) {
+        const animation = this.sprite.anims.animationManager.get(key);
+
+        return Boolean(animation && animation.frames.length > 0);
     }
 
     // Gatilho visual do hitstun. A cada golpe recebido
