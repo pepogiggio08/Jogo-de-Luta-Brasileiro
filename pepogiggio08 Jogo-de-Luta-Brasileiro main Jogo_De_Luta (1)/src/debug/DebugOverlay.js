@@ -103,7 +103,13 @@ export default class DebugOverlay {
             "Nenhuma"
         ];
 
+        const healthLines = this.fighters.map(
+            f => `Vida ${f.name}: ${f.health}/${f.maxHealth}` +
+                (f.isDefeated() ? " KO" : "")
+        );
+
         this.text.setText([
+            ...healthLines,
             `Debug: ${modes[this.boxMode]} (F3)`,
             `Ocultar/Mostrar: F4`,
             `Estado: ${fighter.state}`,

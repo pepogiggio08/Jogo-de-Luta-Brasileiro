@@ -1,5 +1,6 @@
 
 import FighterState from "./FighterState.js";
+import FighterEvents from "./FighterEvents.js";
 import FighterStateMachine from "./FighterStateMachine.js";
 import FighterMovement from "./FighterMovement.js";
 import AttackController from "./controllers/AttackController.js";
@@ -45,7 +46,16 @@ export default class Fighter {
 
         // Atributos.
         this.maxHealth = character.stats.maxHealth;
+
+        if (!Number.isFinite(this.maxHealth) || this.maxHealth <= 0) {
+            throw new Error(`Vida máxima inválida: ${this.id}`);
+        }
+
         this.health = this.maxHealth;
+
+        // Notifica mudanças de vida e o KO para quem não
+        // faz parte do combate (sistema de partida, HUD).
+        this.events = new Phaser.Events.EventEmitter();
 
         this.movementSpeed = character.stats.movementSpeed;
         this.jumpForce = character.stats.jumpForce;
@@ -192,22 +202,48 @@ export default class Fighter {
         this.facing = direction;
     }
 
+    // Aplica o dano já multiplicado pelo atacante.
+    // Retorna o dano efetivamente aplicado.
     takeDamage(amount) {
-        if (!Number.isFinite(amount) || amount <= 0) return;
+        if (!Number.isFinite(amount) || amount <= 0) return 0;
 
-        if (this.isDefeated()) return;
+        if (this.isDefeated()) return 0;
 
-        const finalDamage =
-            amount * this.defenseMultiplier;
+        // Vida sempre inteira: facilita HUD e balanceamento.
+        const finalDamage = Math.max(
+            1,
+            Math.round(amount * this.defenseMultiplier)
+        );
+
+        const previousHealth = this.health;
 
         this.health = Math.max(
             0,
             this.health - finalDamage
         );
 
+        const applied = previousHealth - this.health;
+
+        this.emitHealthChanged(-applied);
+
         if (this.isDefeated()) {
             this.defeat();
+
+            this.events.emit(FighterEvents.KO, {
+                fighter: this
+            });
         }
+
+        return applied;
+    }
+
+    emitHealthChanged(amount) {
+        this.events.emit(FighterEvents.HEALTH_CHANGED, {
+            fighter: this,
+            health: this.health,
+            maxHealth: this.maxHealth,
+            amount
+        });
     }
 
     defeat() {
@@ -232,10 +268,16 @@ export default class Fighter {
 
         if (this.isDefeated()) return;
 
+        const previousHealth = this.health;
+
         this.health = Math.min(
             this.maxHealth,
-            this.health + amount
+            this.health + Math.round(amount)
         );
+
+        if (this.health !== previousHealth) {
+            this.emitHealthChanged(this.health - previousHealth);
+        }
     }
 
     isDefeated() {
