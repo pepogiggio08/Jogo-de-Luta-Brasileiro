@@ -46,9 +46,11 @@ export default class BootScene extends Phaser.Scene {
         );
 
         // Reação ao golpe (PixelLab, 5 frames em grade 3x2).
+        // O arquivo não leva "hit" no nome: bloqueadores como
+        // o Brave Shields barram URLs que parecem rastreadores.
         this.load.spritesheet(
             "sidney-hit",
-            "assets/fighters/sidney_magal/sidney-hit.png",
+            "assets/fighters/sidney_magal/sidney-recoil.png",
             { frameWidth: 239, frameHeight: 256 }
         );
 
