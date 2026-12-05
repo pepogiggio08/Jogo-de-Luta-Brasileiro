@@ -45,6 +45,13 @@ export default class BootScene extends Phaser.Scene {
             { frameWidth: 239, frameHeight: 256 }
         );
 
+        // Reação ao golpe (PixelLab, 5 frames em grade 3x2).
+        this.load.spritesheet(
+            "sidney-hit",
+            "assets/fighters/sidney_magal/sidney-hit.png",
+            { frameWidth: 239, frameHeight: 256 }
+        );
+
         // Tim Maia.
         this.load.spritesheet(
             "tim-walk",

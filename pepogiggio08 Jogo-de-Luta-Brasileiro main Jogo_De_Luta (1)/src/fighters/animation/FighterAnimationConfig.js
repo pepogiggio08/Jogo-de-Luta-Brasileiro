@@ -220,13 +220,29 @@ const FighterAnimationConfig = {
                 end: 11,
                 frameRate: 20,
                 repeat: 0
+            },
+
+            // Reação ao golpe (arte do PixelLab, 5 frames).
+            // O frame 0 é a pose neutra e fica de fora. O último
+            // frame fica parado até o fim do hitstun.
+            {
+                key: "sidney-hit",
+                texture: "sidney-hit",
+                start: 1,
+                end: 4,
+                frameRate: 20,
+                repeat: 0
             }
         ],
 
         sequences: {
             idle: "sidney-idle",
             walk: "sidney-walk",
-            walkToIdle: "sidney-walk-to-idle"
+            walkToIdle: "sidney-walk-to-idle",
+
+            // Única reação por enquanto: serve de fallback para
+            // golpes leves, médios, pesados, aéreos e agachados.
+            hitStandHeavy: "sidney-hit"
         },
 
         behavior: {}

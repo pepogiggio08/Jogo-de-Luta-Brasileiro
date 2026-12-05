@@ -460,8 +460,16 @@ export default class FighterAnimationController {
     // Sequência de reação para o golpe atual, ou null se o
     // personagem ainda não tem arte para essa reação.
     resolveHitSequence(hitstun) {
+        // Sem arte de agachamento, o personagem aparece em pé
+        // mesmo agachado: usa as reações em pé.
+        const posture =
+            hitstun.reactionPosture === "crouching" &&
+            !this.hasCrouchAnimations
+                ? "standing"
+                : hitstun.reactionPosture;
+
         const postureGroup =
-            HIT_SEQUENCE_FALLBACKS[hitstun.reactionPosture] ??
+            HIT_SEQUENCE_FALLBACKS[posture] ??
             HIT_SEQUENCE_FALLBACKS.standing;
 
         const candidates =
@@ -512,7 +520,10 @@ export default class FighterAnimationController {
 
         const movement = fighter.movement;
 
-        if (movement.isCrouching || movement.isCrouchTransitioning) {
+        if (
+            this.hasCrouchAnimations &&
+            (movement.isCrouching || movement.isCrouchTransitioning)
+        ) {
             this.crouchEndAnimationStarted = false;
             this.holdCrouchPose();
             return true;
