@@ -21,6 +21,12 @@ const timMaia = {
         crouchTransitionDuration: 8 / 24
     },
 
+    // knockback: velocidade inicial do empurrão (px/s) para um
+    // lutador de peso 1; o AttackSystem divide pelo peso de quem
+    // apanha. strength: "light" | "medium" | "heavy" (escolhe a
+    // reação visual). hitstun: frames a 60 fps; nos golpes no
+    // chão, acertando no 1º frame ativo, sobram +1 a +3 frames
+    // de vantagem: hitstun - (active - 1 + recovery).
     attacks: {
         ground: {
             lightPunch: {
@@ -30,7 +36,9 @@ const timMaia = {
                 active: 5,
                 recovery: 14,
                 damage: 45,
-                knockback: 100,
+                knockback: 140,
+                strength: "light",
+                hitstun: 21,
                 hitbox: {
                     width: 38,
                     height: 22,
@@ -46,7 +54,9 @@ const timMaia = {
                 active: 7,
                 recovery: 21,
                 damage: 70,
-                knockback: 180,
+                knockback: 200,
+                strength: "medium",
+                hitstun: 30,
                 hitbox: {
                     width: 43,
                     height: 24,
@@ -62,7 +72,9 @@ const timMaia = {
                 active: 10,
                 recovery: 28,
                 damage: 100,
-                knockback: 300,
+                knockback: 280,
+                strength: "heavy",
+                hitstun: 39,
                 hitbox: {
                     width: 48,
                     height: 24,
@@ -78,7 +90,9 @@ const timMaia = {
                 active: 5,
                 recovery: 20,
                 damage: 50,
-                knockback: 130,
+                knockback: 150,
+                strength: "light",
+                hitstun: 26,
                 hitbox: {
                     width: 32,
                     height: 28,
@@ -94,7 +108,9 @@ const timMaia = {
                 active: 7,
                 recovery: 27,
                 damage: 80,
-                knockback: 240,
+                knockback: 220,
+                strength: "medium",
+                hitstun: 35,
                 hitbox: {
                     width: 36,
                     height: 32,
@@ -110,7 +126,9 @@ const timMaia = {
                 active: 8,
                 recovery: 34,
                 damage: 110,
-                knockback: 360,
+                knockback: 320,
+                strength: "heavy",
+                hitstun: 42,
                 hitbox: {
                     width: 36,
                     height: 36,
@@ -129,6 +147,8 @@ const timMaia = {
                 recovery: 12,
                 damage: 35,
                 knockback: 90,
+                strength: "light",
+                hitstun: 16,
                 hitbox: {
                     width: 36,
                     height: 22,
@@ -145,6 +165,8 @@ const timMaia = {
                 recovery: 15,
                 damage: 55,
                 knockback: 160,
+                strength: "medium",
+                hitstun: 19,
                 hitbox: {
                     width: 40,
                     height: 24,
@@ -161,6 +183,8 @@ const timMaia = {
                 recovery: 18,
                 damage: 75,
                 knockback: 220,
+                strength: "heavy",
+                hitstun: 22,
                 hitbox: {
                     width: 44,
                     height: 26,
@@ -177,6 +201,8 @@ const timMaia = {
                 recovery: 14,
                 damage: 40,
                 knockback: 110,
+                strength: "light",
+                hitstun: 16,
                 hitbox: {
                     width: 36,
                     height: 26,
@@ -193,6 +219,8 @@ const timMaia = {
                 recovery: 18,
                 damage: 65,
                 knockback: 190,
+                strength: "medium",
+                hitstun: 19,
                 hitbox: {
                     width: 40,
                     height: 30,
@@ -209,6 +237,8 @@ const timMaia = {
                 recovery: 22,
                 damage: 85,
                 knockback: 260,
+                strength: "heavy",
+                hitstun: 22,
                 hitbox: {
                     width: 44,
                     height: 32,

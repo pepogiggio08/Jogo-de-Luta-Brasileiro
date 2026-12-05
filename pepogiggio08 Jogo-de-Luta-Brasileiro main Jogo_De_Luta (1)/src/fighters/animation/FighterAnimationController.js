@@ -25,6 +25,26 @@ const CROUCH_KICK_ANIMATION_SPEEDS = {
     heavy_kick: 16.6
 };
 
+// Reações ao golpe (hitstun). Todas são opcionais e
+// independentes: a escolha cai para a próxima da lista
+// quando a arte ainda não existe. Golpe leve usa a reação
+// leve; médio e pesado usam a pesada. Sem nenhuma arte, o
+// sprite não é alterado durante o hitstun.
+const HIT_SEQUENCE_FALLBACKS = {
+    standing: {
+        light: ["hitStandLight", "hitStandHeavy"],
+        heavy: ["hitStandHeavy", "hitStandLight"]
+    },
+    crouching: {
+        light: ["hitCrouchLight", "hitCrouchHeavy"],
+        heavy: ["hitCrouchHeavy", "hitCrouchLight"]
+    },
+    air: {
+        light: ["hitAir", "hitStandHeavy", "hitStandLight"],
+        heavy: ["hitAir", "hitStandHeavy", "hitStandLight"]
+    }
+};
+
 const AIR_KICK_ANIMATION_SPEEDS = {
     air_light_kick: 32.5,
     air_medium_kick: 22.3,
@@ -163,6 +183,11 @@ export default class FighterAnimationController {
         // Postura visual da defesa em curso ("high" ou "low"),
         // ou null fora da defesa.
         this.blockVisual = null;
+
+        // Reação ao golpe: último hitCount do HitstunController
+        // já mostrado e se uma animação de hit está no sprite.
+        this.lastHitCount = fighter.hitstunController?.hitCount ?? 0;
+        this.hitVisualActive = false;
 
         this.landingAnimationStarted = false;
         this.landingAnimationFinished = false;
@@ -432,6 +457,100 @@ export default class FighterAnimationController {
     }
 
 
+    // Sequência de reação para o golpe atual, ou null se o
+    // personagem ainda não tem arte para essa reação.
+    resolveHitSequence(hitstun) {
+        const postureGroup =
+            HIT_SEQUENCE_FALLBACKS[hitstun.reactionPosture] ??
+            HIT_SEQUENCE_FALLBACKS.standing;
+
+        const candidates =
+            hitstun.strength === "light"
+                ? postureGroup.light
+                : postureGroup.heavy;
+
+        for (const name of candidates) {
+            if (this.sequences[name]) return this.sequences[name];
+        }
+
+        return null;
+    }
+
+    // Gatilho visual do hitstun. A cada golpe recebido
+    // (hitCount novo) toca a reação desde o primeiro frame;
+    // a animação (repeat 0) segura o último frame até o fim
+    // do hitstun. Ao sair, devolve a postura atual.
+    // Retorna true enquanto controla o sprite.
+    updateHitAnimation() {
+        const fighter = this.fighter;
+        const hitstun = fighter.hitstunController;
+
+        if (!hitstun) return false;
+
+        if (fighter.state === FighterState.HIT) {
+            if (hitstun.hitCount !== this.lastHitCount) {
+                this.lastHitCount = hitstun.hitCount;
+
+                const sequence = this.resolveHitSequence(hitstun);
+
+                if (sequence) {
+                    this.startHitAnimation(sequence);
+                }
+            }
+
+            // Sem arte de hit: mantém o comportamento anterior
+            // (o sprite não é alterado no HIT).
+            return true;
+        }
+
+        this.lastHitCount = hitstun.hitCount;
+
+        if (!this.hitVisualActive) return false;
+
+        this.hitVisualActive = false;
+        this.sprite.anims.timeScale = 1;
+
+        const movement = fighter.movement;
+
+        if (movement.isCrouching || movement.isCrouchTransitioning) {
+            this.crouchEndAnimationStarted = false;
+            this.holdCrouchPose();
+            return true;
+        }
+
+        if (!movement.isGrounded) {
+            if (this.hasJumpAnimations) {
+                this.landingAnimationStarted = false;
+                this.landingAnimationFinished = false;
+                this.jumpAirborneStarted = true;
+                this.sprite.play(this.sequences.jumpAirborne);
+            } else {
+                this.playGroundAnimation();
+            }
+
+            return true;
+        }
+
+        this.playGroundAnimation();
+        return true;
+    }
+
+    startHitAnimation(sequence) {
+        // Golpe interrompido ou defesa desfeita pelo acerto:
+        // a reação assume o sprite sem saída visual pendente.
+        this.currentAttackId = null;
+        this.attackAnimationPendingExit = false;
+        this.blockVisual = null;
+        this.walkTransitionDirection = null;
+        this.walkStopTimer = 0;
+
+        this.hitVisualActive = true;
+
+        this.sprite.anims.timeScale = 1;
+        this.sprite.anims.stop();
+        this.sprite.play(sequence);
+    }
+
     // Entrada e saída visual da defesa. Durante o BLOCK
     // segura a guarda; ao sair, devolve a postura de origem.
     // Retorna true enquanto controla o sprite.
@@ -602,6 +721,9 @@ export default class FighterAnimationController {
         const currentState = this.fighter.state;
 
         let currentAnimation = this.sprite.anims.currentAnim?.key;
+
+        // Reação ao golpe (hitstun).
+        if (this.updateHitAnimation()) return;
 
         // Defesa.
         if (this.updateBlockAnimation()) return;

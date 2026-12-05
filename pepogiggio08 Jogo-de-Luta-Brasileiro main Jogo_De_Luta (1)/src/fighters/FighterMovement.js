@@ -171,11 +171,13 @@ export default class FighterMovement {
         // meio de um ataque agachado não encerra o agachamento.
         // Ao fim do golpe, o finishAttack volta para CROUCH e a
         // saída acontece normalmente no quadro seguinte.
+        // O mesmo vale para o hitstun (HitstunController.finish).
         const state = this.fighter.state;
 
         if (
             state === FighterState.ATTACK ||
-            state === FighterState.RECOVERY
+            state === FighterState.RECOVERY ||
+            state === FighterState.HIT
         ) return;
 
         if (!isDown) {

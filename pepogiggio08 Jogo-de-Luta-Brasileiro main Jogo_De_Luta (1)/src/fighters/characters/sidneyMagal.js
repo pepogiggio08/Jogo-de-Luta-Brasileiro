@@ -15,6 +15,12 @@ const sidneyMagal = {
         defenseMultiplier: 0.9
     },
 
+    // knockback: velocidade inicial do empurrão (px/s) para um
+    // lutador de peso 1; o AttackSystem divide pelo peso de quem
+    // apanha. strength: "light" | "medium" | "heavy" (escolhe a
+    // reação visual). hitstun: frames a 60 fps; nos golpes no
+    // chão, acertando no 1º frame ativo, sobram +1 a +3 frames
+    // de vantagem: hitstun - (active - 1 + recovery).
     attacks: {
         ground: {
             lightPunch: {
@@ -24,7 +30,9 @@ const sidneyMagal = {
                 active: 4,
                 recovery: 10,
                 damage: 35,
-                knockback: 70,
+                knockback: 110,
+                strength: "light",
+                hitstun: 16,
                 hitbox: {
                     width: 32,
                     height: 20,
@@ -40,7 +48,9 @@ const sidneyMagal = {
                 active: 5,
                 recovery: 15,
                 damage: 50,
-                knockback: 110,
+                knockback: 150,
+                strength: "medium",
+                hitstun: 22,
                 hitbox: {
                     width: 38,
                     height: 22,
@@ -56,7 +66,9 @@ const sidneyMagal = {
                 active: 6,
                 recovery: 22,
                 damage: 75,
-                knockback: 190,
+                knockback: 220,
+                strength: "heavy",
+                hitstun: 29,
                 hitbox: {
                     width: 43,
                     height: 24,
@@ -72,7 +84,9 @@ const sidneyMagal = {
                 active: 4,
                 recovery: 12,
                 damage: 40,
-                knockback: 90,
+                knockback: 120,
+                strength: "light",
+                hitstun: 17,
                 hitbox: {
                     width: 38,
                     height: 24,
@@ -88,7 +102,9 @@ const sidneyMagal = {
                 active: 6,
                 recovery: 18,
                 damage: 60,
-                knockback: 140,
+                knockback: 170,
+                strength: "medium",
+                hitstun: 25,
                 hitbox: {
                     width: 44,
                     height: 28,
@@ -104,7 +120,9 @@ const sidneyMagal = {
                 active: 7,
                 recovery: 25,
                 damage: 85,
-                knockback: 230,
+                knockback: 250,
+                strength: "heavy",
+                hitstun: 32,
                 hitbox: {
                     width: 48,
                     height: 30,
@@ -123,6 +141,8 @@ const sidneyMagal = {
                 recovery: 9,
                 damage: 30,
                 knockback: 65,
+                strength: "light",
+                hitstun: 14,
                 hitbox: {
                     width: 32,
                     height: 20,
@@ -139,6 +159,8 @@ const sidneyMagal = {
                 recovery: 12,
                 damage: 45,
                 knockback: 100,
+                strength: "medium",
+                hitstun: 17,
                 hitbox: {
                     width: 38,
                     height: 22,
@@ -155,6 +177,8 @@ const sidneyMagal = {
                 recovery: 16,
                 damage: 65,
                 knockback: 160,
+                strength: "heavy",
+                hitstun: 20,
                 hitbox: {
                     width: 42,
                     height: 24,
@@ -171,6 +195,8 @@ const sidneyMagal = {
                 recovery: 10,
                 damage: 35,
                 knockback: 80,
+                strength: "light",
+                hitstun: 14,
                 hitbox: {
                     width: 36,
                     height: 24,
@@ -187,6 +213,8 @@ const sidneyMagal = {
                 recovery: 14,
                 damage: 50,
                 knockback: 120,
+                strength: "medium",
+                hitstun: 17,
                 hitbox: {
                     width: 42,
                     height: 28,
@@ -203,6 +231,8 @@ const sidneyMagal = {
                 recovery: 18,
                 damage: 70,
                 knockback: 190,
+                strength: "heavy",
+                hitstun: 20,
                 hitbox: {
                     width: 46,
                     height: 30,
