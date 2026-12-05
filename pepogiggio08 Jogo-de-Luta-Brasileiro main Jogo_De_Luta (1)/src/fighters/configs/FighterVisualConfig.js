@@ -7,7 +7,9 @@ const FighterVisualConfig = {
         scale: 1.04,
         originX: 0.5,
         originY: 1,
-        idleAnimation: "tim-idle"
+        idleAnimation: "tim-idle",
+        // Retrato 32x32 do HUD, virado para a direita.
+        portrait: "tim-portrait"
     },
 
     sidney_magal: {
@@ -17,7 +19,8 @@ const FighterVisualConfig = {
     scale: 0.53,
     originX: 0.5,
     originY: 1,
-    idleAnimation: "sidney-idle"
+    idleAnimation: "sidney-idle",
+    portrait: "sidney-portrait"
     },
 
     opponent: {

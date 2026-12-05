@@ -22,7 +22,7 @@ export default class DebugOverlay {
         );
 
         // Abaixo das barras de vida do HUD.
-        this.text = scene.add.text(8, 36, "", {
+        this.text = scene.add.text(8, 42, "", {
             fontSize: "10px",
             fontFamily: "monospace",
             color: "#ffffff",

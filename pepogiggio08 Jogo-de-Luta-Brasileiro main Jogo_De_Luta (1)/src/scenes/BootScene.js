@@ -52,6 +52,17 @@ export default class BootScene extends Phaser.Scene {
             { frameWidth: 63, frameHeight: 105 }
         );
 
+        // Retratos do HUD.
+        this.load.image(
+            "tim-portrait",
+            "assets/fighters/tim_maia/tim-portrait.png"
+        );
+
+        this.load.image(
+            "sidney-portrait",
+            "assets/fighters/sidney_magal/sidney-portrait.png"
+        );
+
         this.load.spritesheet(
             "tim-idle",
             "assets/fighters/tim_maia/tim-idle.png",
