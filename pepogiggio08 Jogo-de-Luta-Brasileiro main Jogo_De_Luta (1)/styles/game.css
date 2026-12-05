@@ -26,3 +26,38 @@ body {
 #game-container canvas {
     display: block;
 }
+
+/* Painel do modo online (sala, link, conexão). */
+.online-status {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    max-width: min(90vw, 520px);
+    padding: 16px 20px;
+    border: 2px solid #f6c445;
+    border-radius: 6px;
+    background: rgba(23, 25, 35, 0.92);
+    color: #fff;
+    font: 16px/1.4 system-ui, sans-serif;
+    text-align: center;
+    z-index: 10;
+}
+
+.online-status[hidden] {
+    display: none;
+}
+
+.online-status input {
+    width: 100%;
+    margin: 12px 0 8px;
+    padding: 6px;
+    font: inherit;
+    font-size: 14px;
+}
+
+.online-status button {
+    padding: 6px 14px;
+    font: inherit;
+    cursor: pointer;
+}

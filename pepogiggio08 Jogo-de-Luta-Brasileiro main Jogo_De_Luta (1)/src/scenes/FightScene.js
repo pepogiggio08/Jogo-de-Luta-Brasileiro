@@ -14,6 +14,12 @@ import CameraController from "../camera/CameraController.js";
 import FighterVisualConfig from "../fighters/configs/FighterVisualConfig.js";
 import FighterEvents from "../fighters/FighterEvents.js";
 
+import { readOnlineConfig, buildJoinLink } from "../net/OnlineConfig.js";
+import LockstepSession, { hashString } from "../net/LockstepSession.js";
+import PeerTransport from "../net/PeerTransport.js";
+import LocalTransport from "../net/LocalTransport.js";
+import OnlineStatusPanel from "../net/OnlineStatusPanel.js";
+
 // A simulação da luta avança em passos fixos de 1/60 s,
 // independente da taxa de quadros do monitor. É a base do
 // online: as duas máquinas precisam calcular a mesma luta.
@@ -27,6 +33,10 @@ const STEP_TOLERANCE_MS = 0.5;
 // Depois de uma travada longa (aba em segundo plano, etc.),
 // não tenta recuperar mais que isso de uma vez.
 const MAX_STEPS_PER_FRAME = 4;
+
+// Online: depois desse tempo travado esperando o adversário,
+// avisa na tela.
+const ONLINE_WAIT_NOTICE_MS = 1000;
 
 export default class FightScene extends Phaser.Scene {
     constructor() {
@@ -232,7 +242,90 @@ export default class FightScene extends Phaser.Scene {
             this.fighters
         );
 
+        // Partida online, se a URL pedir (?sala=...).
+        this.onlineSession = null;
+
+        const onlineConfig = readOnlineConfig();
+
+        if (onlineConfig) {
+            this.setupOnline(onlineConfig);
+        }
+
         console.log("Arena carregada com dois lutadores!");
+    }
+
+    // Online: quem cria a sala controla o Tim (jogador 1),
+    // quem entra controla o Sidney (jogador 2). As teclas de
+    // teste ficam desligadas.
+    setupOnline(config) {
+        const transport = config.useLocalNetwork
+            ? new LocalTransport()
+            : new PeerTransport();
+
+        const localIndex = config.isHost ? 0 : 1;
+
+        this.playerIndex = localIndex;
+        this.onlineStopped = false;
+
+        this.onlineSession = new LockstepSession({
+            transport,
+            localIndex,
+            inputDelay: config.inputDelay
+        });
+
+        const panel = new OnlineStatusPanel();
+        this.onlinePanel = panel;
+
+        const stop = message => {
+            this.onlineStopped = true;
+            panel.show(message);
+        };
+
+        this.onlineSession.on("started", () => panel.hide());
+
+        // Tempo (ms) parado esperando comandos do adversário.
+        this.onlineWaitTime = 0;
+
+        this.onlineSession.on("disconnected", () =>
+            stop("O adversário saiu da partida.")
+        );
+
+        this.onlineSession.on("error", stop);
+
+        this.onlineSession.on("desync", frame =>
+            stop(
+                `As duas telas dessincronizaram no frame ${frame}. ` +
+                "A partida foi parada."
+            )
+        );
+
+        if (config.isHost) {
+            panel.show(
+                `Sala ${config.roomCode} criada. ` +
+                "Mande este link para o adversário:",
+                buildJoinLink(config)
+            );
+            transport.host(config.roomCode);
+        } else {
+            panel.show(`Entrando na sala ${config.roomCode}...`);
+            transport.join(config.roomCode);
+        }
+
+        // Fechar a aba avisa o adversário na hora.
+        const onPageHide = () => this.onlineSession?.destroy();
+        window.addEventListener("pagehide", onPageHide);
+
+        this.events.once("shutdown", () => {
+            window.removeEventListener("pagehide", onPageHide);
+            this.onlineSession.destroy();
+            this.onlineSession = null;
+            panel.destroy();
+        });
+
+        console.log(
+            `[ONLINE] ${config.isHost ? "Anfitrião" : "Convidado"}, ` +
+            `sala ${config.roomCode}, atraso ${config.inputDelay} frames.`
+        );
     }
 
     switchPlayer() {
@@ -331,7 +424,9 @@ export default class FightScene extends Phaser.Scene {
     }
 
     update(time, delta) {
-        if (!this.isFightOver) {
+        if (this.onlineSession) {
+            this.updateOnline(delta);
+        } else if (!this.isFightOver) {
             this.stepAccumulator = Math.min(
                 this.stepAccumulator + delta,
                 SIMULATION_STEP_MS * MAX_STEPS_PER_FRAME
@@ -356,6 +451,76 @@ export default class FightScene extends Phaser.Scene {
             this.collisionSystem.debugInfo,
             this.attackSystem.debugInfo
         );
+    }
+
+    // Online: só avança quando os comandos dos dois jogadores
+    // para o frame chegaram. Se não chegaram, espera.
+    updateOnline(delta) {
+        const session = this.onlineSession;
+
+        if (
+            !session.isStarted ||
+            this.onlineStopped ||
+            this.isFightOver
+        ) {
+            this.stepAccumulator = 0;
+            return;
+        }
+
+        this.stepAccumulator = Math.min(
+            this.stepAccumulator + delta,
+            SIMULATION_STEP_MS * MAX_STEPS_PER_FRAME
+        );
+
+        while (
+            this.stepAccumulator >=
+                SIMULATION_STEP_MS - STEP_TOLERANCE_MS &&
+            !this.isFightOver
+        ) {
+            session.sampleLocalInput(
+                () => this.inputController.read()
+            );
+
+            const commands = session.takeFrameCommands();
+
+            if (!commands) {
+                // Esperando o adversário: não acumula atraso.
+                this.stepAccumulator = Math.min(
+                    this.stepAccumulator,
+                    SIMULATION_STEP_MS
+                );
+
+                const waitedBefore = this.onlineWaitTime;
+                this.onlineWaitTime += delta;
+
+                if (
+                    waitedBefore < ONLINE_WAIT_NOTICE_MS &&
+                    this.onlineWaitTime >= ONLINE_WAIT_NOTICE_MS
+                ) {
+                    this.onlinePanel.show(
+                        "Esperando o adversário..."
+                    );
+                }
+
+                break;
+            }
+
+            if (this.onlineWaitTime >= ONLINE_WAIT_NOTICE_MS) {
+                this.onlinePanel.hide();
+            }
+
+            this.onlineWaitTime = 0;
+
+            this.stepAccumulator -= SIMULATION_STEP_MS;
+            this.advanceFrame(commands, SIMULATION_STEP_MS);
+
+            session.finishFrame(() => this.getStateHash());
+        }
+    }
+
+    // Resumo do estado, comparado entre as duas máquinas.
+    getStateHash() {
+        return hashString(JSON.stringify(this.saveState()));
     }
 
     // Estado completo da simulação: lutadores, câmera e

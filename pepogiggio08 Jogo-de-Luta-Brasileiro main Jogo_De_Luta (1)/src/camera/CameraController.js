@@ -1,3 +1,23 @@
+// A câmera faz parte da simulação (limita onde os lutadores
+// podem ficar). Math.exp pode variar no último bit entre
+// navegadores, o que dessincronizaria o online; então, no
+// passo fixo de 60 Hz, a suavização usa valores fixos:
+// 1 - exp(-velocidade / 60).
+const FIXED_STEP_MS = 1000 / 60;
+
+const FIXED_STEP_SMOOTHING = Object.freeze({
+    5: 0.07995558537067671,
+    3: 0.048770575499285984
+});
+
+function getSmoothing(speed, delta) {
+    if (delta === FIXED_STEP_MS && FIXED_STEP_SMOOTHING[speed]) {
+        return FIXED_STEP_SMOOTHING[speed];
+    }
+
+    return 1 - Math.exp(-speed * delta / 1000);
+}
+
 export default class CameraController {
 
     constructor(scene, fighterA, fighterB, arena) {
@@ -55,8 +75,9 @@ export default class CameraController {
             maxScrollX
         );
 
-        const smoothing = 1 - Math.exp(
-            -this.followSpeed * delta / 1000
+        const smoothing = getSmoothing(
+            this.followSpeed,
+            delta
         );
 
         return (
@@ -81,8 +102,9 @@ export default class CameraController {
         );
     }
 
-    const smoothing = 1 - Math.exp(
-        -this.verticalFollowSpeed * delta / 1000
+    const smoothing = getSmoothing(
+        this.verticalFollowSpeed,
+        delta
     );
 
     this.currentVerticalOffset += (
