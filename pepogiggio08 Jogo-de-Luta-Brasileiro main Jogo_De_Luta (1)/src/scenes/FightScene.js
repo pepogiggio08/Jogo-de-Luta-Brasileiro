@@ -294,26 +294,29 @@ export default class FightScene extends Phaser.Scene {
             );
         }
 
-        // TESTE: iniciar o soco pesado do Tim Maia com F7.
+        // TESTE: F7 faz o lutador não controlado dar um soco
+        // pesado no jogador (serve para testar a defesa
+        // andando para trás com qualquer personagem).
         if (
             Phaser.Input.Keyboard.JustDown(
                 this.debugKeys.attackTim
             )
         ) {
-            const timMaiaFighter = this.fighters[0];
+            const attacker = this.fighters[1 - this.playerIndex];
+            const target = this.fighters[this.playerIndex];
 
             const started =
-                timMaiaFighter.attackController.startAttack(
-                    timMaiaFighter.attacks.ground.heavyPunch
+                attacker.attackController.startAttack(
+                    attacker.attacks.ground.heavyPunch
                 );
 
             console.log(
                 started
-                    ? "[TESTE] Tim Maia iniciou o Soco Pesado."
-                    : "[TESTE] Tim Maia não pôde iniciar o ataque.",
+                    ? `[TESTE] ${attacker.name} iniciou o Soco Pesado.`
+                    : `[TESTE] ${attacker.name} não pôde iniciar o ataque.`,
                 {
-                    state: timMaiaFighter.state,
-                    target: this.fighters[1].name
+                    state: attacker.state,
+                    target: target.name
                 }
             );
         }
