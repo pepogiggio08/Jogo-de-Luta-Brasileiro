@@ -8,20 +8,33 @@ import FighterVisualConfig from "../fighters/configs/FighterVisualConfig.js";
 const LAYOUT = Object.freeze({
     margin: 8,
     centerGap: 36,
-    barY: 10,
-    barHeight: 8,
-    border: 1,
+    // barY/barHeight: área interna onde a vida é desenhada.
+    // A moldura (3 aros de 1px) fica em volta dela.
+    barY: 11,
+    barHeight: 6,
+    frame: 3,
     portraitSize: 32,
     portraitY: 4,
     portraitGap: 4
 });
 
 const COLORS = Object.freeze({
-    border: 0xf0e6c8,
-    background: 0x20182c,
-    health: 0xf8c830,
-    healthLow: 0xf86830,
-    recentDamage: 0xd02838
+    // Moldura: aro vermelho, aro escuro e aro prateado
+    // (branco em cima, prata no resto), cantos cortados.
+    frameRed: 0xf80818,
+    frameDark: 0x3c0204,
+    frameSilver: 0xdce2ea,
+    frameShine: 0xffffff,
+    background: 0x3c0204
+});
+
+// Degradês linha a linha (de cima para baixo), com uma
+// linha de brilho perto do topo. Um item por pixel de
+// altura de LAYOUT.barHeight.
+const GRADIENTS = Object.freeze({
+    health: [0x00b002, 0x3cfd0a, 0x08f706, 0x03d404, 0x01b104, 0x017a06],
+    healthLow: [0xc89000, 0xfff050, 0xf8e010, 0xe0b800, 0xc89800, 0x8a6400],
+    recentDamage: [0xa00810, 0xff7060, 0xf83828, 0xd81c18, 0xb01010, 0x780808]
 });
 
 // Abaixo desta fração a barra muda de cor.
@@ -84,7 +97,8 @@ export default class HudScene extends Phaser.Scene {
         };
 
         for (const bar of this.bars) {
-            const nameY = LAYOUT.barY + LAYOUT.barHeight + 3;
+            const nameY =
+                LAYOUT.barY + LAYOUT.barHeight + LAYOUT.frame + 2;
 
             if (bar.side === "left") {
                 this.add.text(bar.x, nameY, bar.fighter.name, textStyle);
@@ -133,9 +147,14 @@ export default class HudScene extends Phaser.Scene {
             ? LAYOUT.margin
             : this.scale.width - LAYOUT.margin - size;
 
-        // Moldura igual à da barra.
+        // Moldura nas cores da barra: vermelho por fora,
+        // prata por dentro.
         this.add
-            .rectangle(x - 1, y - 1, size + 2, size + 2, COLORS.border)
+            .rectangle(x - 2, y - 2, size + 4, size + 4, COLORS.frameRed)
+            .setOrigin(0);
+
+        this.add
+            .rectangle(x - 1, y - 1, size + 2, size + 2, COLORS.frameSilver)
             .setOrigin(0);
 
         if (!key || !this.textures.exists(key)) {
@@ -205,19 +224,12 @@ export default class HudScene extends Phaser.Scene {
 
     draw() {
         const g = this.graphics;
-        const { barY, barHeight, border } = LAYOUT;
+        const { barY, barHeight } = LAYOUT;
 
         g.clear();
 
         for (const bar of this.bars) {
-            // Moldura e fundo.
-            g.fillStyle(COLORS.border, 1);
-            g.fillRect(
-                bar.x - border,
-                barY - border,
-                bar.width + border * 2,
-                barHeight + border * 2
-            );
+            this.drawFrame(bar);
 
             g.fillStyle(COLORS.background, 1);
             g.fillRect(bar.x, barY, bar.width, barHeight);
@@ -228,20 +240,49 @@ export default class HudScene extends Phaser.Scene {
             this.fillFromOuterEdge(
                 bar,
                 bar.recentHealth / bar.maxHealth,
-                COLORS.recentDamage
+                GRADIENTS.recentDamage
             );
 
             this.fillFromOuterEdge(
                 bar,
                 healthRatio,
                 healthRatio <= LOW_HEALTH_RATIO
-                    ? COLORS.healthLow
-                    : COLORS.health
+                    ? GRADIENTS.healthLow
+                    : GRADIENTS.health
             );
         }
     }
 
-    fillFromOuterEdge(bar, ratio, color) {
+    // Três aros de 1px em volta da área da vida, cada um
+    // com os cantos cortados para parecer arredondado.
+    drawFrame(bar) {
+        const g = this.graphics;
+        const f = LAYOUT.frame;
+
+        const x = bar.x - f;
+        const y = LAYOUT.barY - f;
+        const w = bar.width + f * 2;
+        const h = LAYOUT.barHeight + f * 2;
+
+        this.fillCutRect(x, y, w, h, COLORS.frameRed);
+        this.fillCutRect(x + 1, y + 1, w - 2, h - 2, COLORS.frameDark);
+        this.fillCutRect(x + 2, y + 2, w - 4, h - 4, COLORS.frameSilver);
+
+        // Brilho branco no topo do aro prateado.
+        g.fillStyle(COLORS.frameShine, 1);
+        g.fillRect(x + 3, y + 2, w - 6, 1);
+    }
+
+    // Retângulo sem os 4 pixels dos cantos.
+    fillCutRect(x, y, w, h, color) {
+        const g = this.graphics;
+
+        g.fillStyle(color, 1);
+        g.fillRect(x + 1, y, w - 2, h);
+        g.fillRect(x, y + 1, w, h - 2);
+    }
+
+    fillFromOuterEdge(bar, ratio, gradient) {
         const width = Math.round(
             bar.width * Phaser.Math.Clamp(ratio, 0, 1)
         );
@@ -252,7 +293,11 @@ export default class HudScene extends Phaser.Scene {
             ? bar.x
             : bar.x + bar.width - width;
 
-        this.graphics.fillStyle(color, 1);
-        this.graphics.fillRect(x, LAYOUT.barY, width, LAYOUT.barHeight);
+        for (let row = 0; row < LAYOUT.barHeight; row++) {
+            const color = gradient[Math.min(row, gradient.length - 1)];
+
+            this.graphics.fillStyle(color, 1);
+            this.graphics.fillRect(x, LAYOUT.barY + row, width, 1);
+        }
     }
 }
