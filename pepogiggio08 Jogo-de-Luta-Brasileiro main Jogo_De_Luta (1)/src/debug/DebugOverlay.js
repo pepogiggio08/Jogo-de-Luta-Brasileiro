@@ -21,7 +21,8 @@ export default class DebugOverlay {
             Phaser.Input.Keyboard.KeyCodes.F4
         );
 
-        this.text = scene.add.text(8, 8, "", {
+        // Abaixo das barras de vida do HUD.
+        this.text = scene.add.text(8, 36, "", {
             fontSize: "10px",
             fontFamily: "monospace",
             color: "#ffffff",
