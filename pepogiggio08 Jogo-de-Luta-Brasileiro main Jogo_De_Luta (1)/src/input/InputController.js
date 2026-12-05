@@ -1,3 +1,9 @@
+// Lê o teclado e devolve os comandos de UM jogador.
+//
+// Os comandos são dados simples (sem referência ao teclado)
+// para que a cena possa tratá-los igual, venham do teclado
+// local ou, no online, da rede. Teclas de debug (TAB, F6-F9)
+// não passam por aqui: ficam na FightScene.
 export default class InputController {
     constructor(scene) {
         if (!scene.input.keyboard) {
@@ -23,13 +29,10 @@ export default class InputController {
 
             lightKick: "J",
             mediumKick: "K",
-            heavyKick: "L",
-
-            switchFighter: "TAB"
+            heavyKick: "L"
         });
 
         this.previousJumpDown = false;
-        this.previousSwitchDown = false;
 
         this.previousAttackStates = {
             lightPunch: false,
@@ -41,6 +44,8 @@ export default class InputController {
         };
     }
 
+    // Deve ser chamado uma vez por frame de simulação:
+    // os "Pressed" valem só no frame em que a tecla desceu.
     read() {
         const left =
             this.keys.left.isDown || this.keys.leftA.isDown;
@@ -57,9 +62,7 @@ export default class InputController {
             this.keys.crouch.isDown ||
             this.keys.crouchS.isDown;
 
-        const switchDown = this.keys.switchFighter.isDown;
-
-        const input = {
+        const commands = {
             horizontal: Number(right) - Number(left),
             jumpPressed: jumpDown && !this.previousJumpDown,
             crouchDown,
@@ -70,16 +73,12 @@ export default class InputController {
 
             lightKickPressed: this.readAttack("lightKick"),
             mediumKickPressed: this.readAttack("mediumKick"),
-            heavyKickPressed: this.readAttack("heavyKick"),
-
-            switchFighterPressed:
-                switchDown && !this.previousSwitchDown
+            heavyKickPressed: this.readAttack("heavyKick")
         };
 
         this.previousJumpDown = jumpDown;
-        this.previousSwitchDown = switchDown;
 
-        return input;
+        return commands;
     }
 
     readAttack(attackName) {
