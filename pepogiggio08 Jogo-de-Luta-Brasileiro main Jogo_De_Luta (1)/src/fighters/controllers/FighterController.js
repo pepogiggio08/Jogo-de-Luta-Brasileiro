@@ -137,7 +137,8 @@ export default class FighterController {
             FighterState.JUMP,
             FighterState.LANDING,
             FighterState.ATTACK,
-            FighterState.RECOVERY
+            FighterState.RECOVERY,
+            FighterState.BLOCK
         ];
 
         if (!animationStates.includes(currentState)) return;

@@ -118,6 +118,27 @@ const FighterAnimationConfig = {
             repeat: 0
             },
 
+            // Defesa (arte do PixelLab, 5 frames cada).
+            // O frame 0 é a pose neutra e fica de fora:
+            // a guarda aparece já no primeiro frame tocado.
+            // Em pé, a saída toca o mesmo trecho ao contrário.
+            {
+                key: "tim-block-high",
+                texture: "tim-block-high",
+                start: 1,
+                end: 4,
+                frameRate: 30,
+                repeat: 0
+            },
+            {
+                key: "tim-block-low",
+                texture: "tim-block-low",
+                start: 1,
+                end: 4,
+                frameRate: 30,
+                repeat: 0
+            },
+
         ],
         
 
@@ -137,6 +158,8 @@ const FighterAnimationConfig = {
             airPunch: "tim-air-punch",
             crouchPunch: "tim-crouch-punch",
             crouchKick: "tim-crouch-kick",
+            blockHigh: "tim-block-high",
+            blockLow: "tim-block-low",
         },
 
         behavior: {
