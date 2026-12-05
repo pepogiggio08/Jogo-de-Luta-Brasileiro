@@ -283,4 +283,42 @@ export default class Fighter {
     isDefeated() {
         return this.health <= 0;
     }
+
+    // Estado completo do lutador na simulação. Usado para
+    // salvar e restaurar a luta (base do rollback online).
+    // A parte visual (sprite, animação) não entra: ela se
+    // ajusta sozinha ao estado restaurado.
+    getState() {
+        return {
+            x: this.x,
+            y: this.y,
+            facing: this.facing,
+            health: this.health,
+            stateMachine: this.stateMachine.getSnapshot(),
+            movement: this.movement.getState(),
+            attack: this.attackController.getState(),
+            hitstun: this.hitstunController.getState(),
+            block: this.blockController.getState()
+        };
+    }
+
+    setState(state) {
+        const previousHealth = this.health;
+
+        this.x = state.x;
+        this.y = state.y;
+        this.facing = state.facing;
+        this.health = state.health;
+
+        this.stateMachine.restoreSnapshot(state.stateMachine);
+        this.movement.setState(state.movement);
+        this.attackController.setState(state.attack);
+        this.hitstunController.setState(state.hitstun);
+        this.blockController.setState(state.block);
+
+        // O HUD só conhece a vida pelos eventos.
+        if (this.health !== previousHealth) {
+            this.emitHealthChanged(this.health - previousHealth);
+        }
+    }
 }

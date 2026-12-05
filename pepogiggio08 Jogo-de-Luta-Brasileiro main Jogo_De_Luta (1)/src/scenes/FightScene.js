@@ -123,10 +123,19 @@ export default class FightScene extends Phaser.Scene {
             attackTim: Phaser.Input.Keyboard.KeyCodes.F7,
             simultaneousAttack: Phaser.Input.Keyboard.KeyCodes.F8,
             dummyGuard: Phaser.Input.Keyboard.KeyCodes.F9,
-            switchFighter: Phaser.Input.Keyboard.KeyCodes.TAB
+            switchFighter: Phaser.Input.Keyboard.KeyCodes.TAB,
+            saveState: Phaser.Input.Keyboard.KeyCodes.F2,
+            loadState: Phaser.Input.Keyboard.KeyCodes.F10
         });
 
         this.stepAccumulator = 0;
+
+        // Número do passo de simulação atual. No online, os
+        // inputs são trocados e conferidos por frame.
+        this.frame = 0;
+
+        // TESTE: estado salvo com F2 e restaurado com F10.
+        this.debugSavedState = null;
 
         // TESTE: defesa do lutador não controlado (F9).
         // "off" | "high" (em pé) | "low" (agachado).
@@ -349,6 +358,35 @@ export default class FightScene extends Phaser.Scene {
         );
     }
 
+    // Estado completo da simulação: lutadores, câmera e
+    // fim de luta. Não inclui o visual nem o modo de teste.
+    saveState() {
+        return {
+            frame: this.frame,
+            fighters: this.fighters.map(
+                fighter => fighter.getState()
+            ),
+            camera: this.cameraController.getState(),
+            isFightOver: this.isFightOver,
+            winnerIndex: this.fighters.indexOf(this.winner),
+            loserIndex: this.fighters.indexOf(this.loser)
+        };
+    }
+
+    loadState(state) {
+        this.frame = state.frame;
+
+        state.fighters.forEach((fighterState, index) => {
+            this.fighters[index].setState(fighterState);
+        });
+
+        this.cameraController.setState(state.camera);
+
+        this.isFightOver = state.isFightOver;
+        this.winner = this.fighters[state.winnerIndex] ?? null;
+        this.loser = this.fighters[state.loserIndex] ?? null;
+    }
+
     // Comandos que cada lutador recebe neste passo.
     // null = lutador sem controle (o boneco de teste).
     // No online, cada índice virá do teclado local ou da rede.
@@ -361,6 +399,32 @@ export default class FightScene extends Phaser.Scene {
     // Um passo fixo da luta. delta é sempre SIMULATION_STEP_MS.
     simulateStep(delta) {
         const localCommands = this.inputController.read();
+
+        // TESTE: F2 salva a luta, F10 volta para o ponto salvo.
+        if (
+            Phaser.Input.Keyboard.JustDown(
+                this.debugKeys.saveState
+            )
+        ) {
+            this.debugSavedState = this.saveState();
+
+            console.log(
+                `[TESTE] Luta salva no frame ${this.frame}.`
+            );
+        }
+
+        if (
+            Phaser.Input.Keyboard.JustDown(
+                this.debugKeys.loadState
+            ) &&
+            this.debugSavedState
+        ) {
+            this.loadState(this.debugSavedState);
+
+            console.log(
+                `[TESTE] Luta restaurada no frame ${this.frame}.`
+            );
+        }
 
         // TESTE: aplicar hitstun no lutador controlado com F6.
         if (
@@ -447,6 +511,16 @@ export default class FightScene extends Phaser.Scene {
         const playerCommands = this.getPlayerCommands(
             localCommands
         );
+
+        this.advanceFrame(playerCommands, delta);
+    }
+
+    // Avança a luta um frame a partir dos comandos de cada
+    // lutador. Só depende do estado salvo por saveState()
+    // e dos comandos: com os mesmos dados, o resultado é
+    // sempre o mesmo. É o que o online vai repetir.
+    advanceFrame(playerCommands, delta) {
+        this.frame++;
 
         for (let i = 0; i < this.fighters.length; i++) {
             if (!playerCommands[i]) continue;

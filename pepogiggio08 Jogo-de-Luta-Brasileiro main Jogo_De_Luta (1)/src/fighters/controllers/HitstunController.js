@@ -79,4 +79,12 @@ export default class HitstunController {
 
         this.fighter.stateMachine.transition(nextState);
     }
+
+    getState() {
+        return { remainingTime: this.remainingTime };
+    }
+
+    setState(state) {
+        this.remainingTime = state.remainingTime;
+    }
 }

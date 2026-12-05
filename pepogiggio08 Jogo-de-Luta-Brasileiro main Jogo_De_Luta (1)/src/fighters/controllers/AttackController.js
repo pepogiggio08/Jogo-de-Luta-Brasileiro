@@ -313,4 +313,27 @@ export default class AttackController {
             Number.isFinite(hitbox.offsetY ?? 0)
         );
     }
+
+    // currentAttack e currentHitbox são referências a dados
+    // que não mudam depois de criados, então podem ser
+    // guardadas como estão.
+    getState() {
+        return {
+            currentAttack: this.currentAttack,
+            currentHitbox: this.currentHitbox,
+            currentLevel: this.currentLevel,
+            phase: this.phase,
+            elapsedTime: this.elapsedTime,
+            hasHit: this.hasHit
+        };
+    }
+
+    setState(state) {
+        this.currentAttack = state.currentAttack;
+        this.currentHitbox = state.currentHitbox;
+        this.currentLevel = state.currentLevel;
+        this.phase = state.phase;
+        this.elapsedTime = state.elapsedTime;
+        this.hasHit = state.hasHit;
+    }
 }

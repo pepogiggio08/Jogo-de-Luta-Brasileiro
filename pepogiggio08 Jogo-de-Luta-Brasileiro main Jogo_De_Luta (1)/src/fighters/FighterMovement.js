@@ -1,6 +1,25 @@
 
 import FighterState from "./FighterState.js";
 
+// Campos que mudam durante a luta.
+const MOVEMENT_STATE_FIELDS = Object.freeze([
+    "velocityX",
+    "forcedVelocityX",
+    "velocityY",
+    "pendingDeltaX",
+    "pendingDeltaY",
+    "isPreparingJump",
+    "jumpPreparationTimer",
+    "landingTimer",
+    "isCrouching",
+    "isCrouchTransitioning",
+    "crouchRequested",
+    "crouchTransitionTimer",
+    "crouchTransitionType",
+    "isGrounded",
+    "isJumping"
+]);
+
 export default class FighterMovement {
     constructor(fighter, arena) {
         this.fighter = fighter;
@@ -397,6 +416,25 @@ export default class FighterMovement {
 
         if (currentState !== nextState) {
             this.fighter.stateMachine.transition(nextState);
+        }
+    }
+
+    // Estado da simulação (para salvar/restaurar a luta).
+    // Só valores primitivos; constantes e referências ficam
+    // de fora.
+    getState() {
+        const state = {};
+
+        for (const field of MOVEMENT_STATE_FIELDS) {
+            state[field] = this[field];
+        }
+
+        return state;
+    }
+
+    setState(state) {
+        for (const field of MOVEMENT_STATE_FIELDS) {
+            this[field] = state[field];
         }
     }
 }
