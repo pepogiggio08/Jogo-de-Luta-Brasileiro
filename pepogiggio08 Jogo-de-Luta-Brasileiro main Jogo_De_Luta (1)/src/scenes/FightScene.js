@@ -185,7 +185,12 @@ export default class FightScene extends Phaser.Scene {
             for (const fighter of this.fighters) {
                 fighter.events.removeAllListeners();
             }
+
+            this.scene.stop("HudScene");
         });
+
+        // HUD numa cena separada, desenhada por cima.
+        this.scene.launch("HudScene", { fightScene: this });
 
         // Controlador da câmera.
         this.cameraController = new CameraController(
