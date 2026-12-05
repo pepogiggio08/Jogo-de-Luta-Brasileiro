@@ -118,6 +118,28 @@ const FighterAnimationConfig = {
             repeat: 0
             },
 
+            // Defesa: PROVISÓRIO até a arte própria chegar.
+            // Reaproveita frames do início do agachamento:
+            // 0-2 (joelhos dobrando) como guarda em pé e
+            // 6-8 (assentando) como guarda agachada.
+            // Com a arte nova, basta trocar texture/start/end.
+            {
+                key: "tim-block-high",
+                texture: "tim-crouch-start",
+                start: 0,
+                end: 2,
+                frameRate: 30,
+                repeat: 0
+            },
+            {
+                key: "tim-block-low",
+                texture: "tim-crouch-start",
+                start: 6,
+                end: 8,
+                frameRate: 30,
+                repeat: 0
+            },
+
         ],
         
 
@@ -137,6 +159,8 @@ const FighterAnimationConfig = {
             airPunch: "tim-air-punch",
             crouchPunch: "tim-crouch-punch",
             crouchKick: "tim-crouch-kick",
+            blockHigh: "tim-block-high",
+            blockLow: "tim-block-low",
         },
 
         behavior: {

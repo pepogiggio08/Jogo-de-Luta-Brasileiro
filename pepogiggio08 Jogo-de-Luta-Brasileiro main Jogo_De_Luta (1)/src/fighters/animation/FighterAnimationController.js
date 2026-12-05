@@ -54,7 +54,8 @@ function validateConfig(config) {
 
     const optionalSequenceGroups = [
         ["jumpStart", "jumpAirborne", "jumpLanding"],
-        ["crouchStart", "crouchEnd"]
+        ["crouchStart", "crouchEnd"],
+        ["blockHigh", "blockLow"]
     ];
 
     const animationKeys = new Set();
@@ -157,6 +158,11 @@ export default class FighterAnimationController {
 
         this.hasJumpAnimations = Boolean(this.sequences.jumpStart);
         this.hasCrouchAnimations = Boolean(this.sequences.crouchStart);
+        this.hasBlockAnimations = Boolean(this.sequences.blockHigh);
+
+        // Postura visual da defesa em curso ("high" ou "low"),
+        // ou null fora da defesa.
+        this.blockVisual = null;
 
         this.landingAnimationStarted = false;
         this.landingAnimationFinished = false;
@@ -228,6 +234,21 @@ export default class FighterAnimationController {
                     this.walkTransitionDirection = "toIdle";
                     this.sprite.play(sequences.walkToIdle);
                 }
+            }
+
+            return;
+        }
+
+        if (animation.key === sequences.blockHigh) {
+            // Só a saída (tocada ao contrário) devolve o idle.
+            // A entrada para no último frame e segura a guarda.
+            if (this.sprite.anims.forward) return;
+
+            if (
+                currentState === FighterState.IDLE ||
+                currentState === FighterState.WALK
+            ) {
+                this.playGroundAnimation();
             }
 
             return;
@@ -411,6 +432,64 @@ export default class FighterAnimationController {
     }
 
 
+    // Entrada e saída visual da defesa. Durante o BLOCK
+    // segura a guarda; ao sair, devolve a postura de origem.
+    // Retorna true enquanto controla o sprite.
+    updateBlockAnimation() {
+        const fighter = this.fighter;
+        const movement = fighter.movement;
+        const sequences = this.sequences;
+
+        if (fighter.state === FighterState.BLOCK) {
+            // Sem arte de defesa: mantém o comportamento
+            // anterior (o sprite não é alterado no BLOCK).
+            if (!this.hasBlockAnimations) return true;
+
+            if (this.blockVisual === null) {
+                this.blockVisual =
+                    fighter.posture === "crouching" ? "low" : "high";
+
+                this.walkTransitionDirection = null;
+                this.walkStopTimer = 0;
+                this.sprite.anims.timeScale = 1;
+
+                this.sprite.play(
+                    this.blockVisual === "low"
+                        ? sequences.blockLow
+                        : sequences.blockHigh
+                );
+            }
+
+            return true;
+        }
+
+        if (this.blockVisual === null) return false;
+
+        const visual = this.blockVisual;
+        this.blockVisual = null;
+
+        const isCrouching =
+            movement.isCrouching || movement.isCrouchTransitioning;
+
+        if (isCrouching) {
+            this.holdCrouchPose();
+            return true;
+        }
+
+        if (
+            visual === "high" &&
+            (fighter.state === FighterState.IDLE ||
+                fighter.state === FighterState.WALK)
+        ) {
+            // Desfaz a guarda tocando a entrada ao contrário.
+            this.sprite.playReverse(sequences.blockHigh);
+            return true;
+        }
+
+        this.playGroundAnimation();
+        return true;
+    }
+
     startJump() {
         if (!this.hasJumpAnimations) return;
 
@@ -523,6 +602,9 @@ export default class FighterAnimationController {
         const currentState = this.fighter.state;
 
         let currentAnimation = this.sprite.anims.currentAnim?.key;
+
+        // Defesa.
+        if (this.updateBlockAnimation()) return;
 
         // Ataques.
         if (this.updateAttackAnimation()) return;
