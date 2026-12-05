@@ -118,24 +118,23 @@ const FighterAnimationConfig = {
             repeat: 0
             },
 
-            // Defesa: PROVISÓRIO até a arte própria chegar.
-            // Reaproveita frames do início do agachamento:
-            // 0-2 (joelhos dobrando) como guarda em pé e
-            // 6-8 (assentando) como guarda agachada.
-            // Com a arte nova, basta trocar texture/start/end.
+            // Defesa (arte do PixelLab, 5 frames cada).
+            // O frame 0 é a pose neutra e fica de fora:
+            // a guarda aparece já no primeiro frame tocado.
+            // Em pé, a saída toca o mesmo trecho ao contrário.
             {
                 key: "tim-block-high",
-                texture: "tim-crouch-start",
-                start: 0,
-                end: 2,
+                texture: "tim-block-high",
+                start: 1,
+                end: 4,
                 frameRate: 30,
                 repeat: 0
             },
             {
                 key: "tim-block-low",
-                texture: "tim-crouch-start",
-                start: 6,
-                end: 8,
+                texture: "tim-block-low",
+                start: 1,
+                end: 4,
                 frameRate: 30,
                 repeat: 0
             },

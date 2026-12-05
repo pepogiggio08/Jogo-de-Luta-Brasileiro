@@ -131,6 +131,18 @@ export default class BootScene extends Phaser.Scene {
                 frameHeight: 104
             }
         );
+
+        this.load.spritesheet(
+            "tim-block-high",
+            "assets/fighters/tim_maia/tim-block-high.png",
+            { frameWidth: 63, frameHeight: 105 }
+        );
+
+        this.load.spritesheet(
+            "tim-block-low",
+            "assets/fighters/tim_maia/tim-block-low.png",
+            { frameWidth: 63, frameHeight: 105 }
+        );
     }
 
     create() {
