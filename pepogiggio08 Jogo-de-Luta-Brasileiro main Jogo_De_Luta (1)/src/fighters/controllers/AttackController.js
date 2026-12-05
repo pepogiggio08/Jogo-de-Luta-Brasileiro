@@ -1,6 +1,6 @@
 
 import FighterState from "../FighterState.js";
-import Hitbox from "../../combat/Hitbox.js";
+import Hitbox from "../../combat/AttackBox.js";
 
 const FRAME_DURATION = 1000 / 60;
 
