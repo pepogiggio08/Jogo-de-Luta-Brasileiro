@@ -125,4 +125,16 @@ export default class BlockController {
 
         this.fighter.stateMachine.transition(nextState);
     }
+
+    getState() {
+        return {
+            isHoldingBack: this.isHoldingBack,
+            remainingTime: this.remainingTime
+        };
+    }
+
+    setState(state) {
+        this.isHoldingBack = state.isHoldingBack;
+        this.remainingTime = state.remainingTime;
+    }
 }

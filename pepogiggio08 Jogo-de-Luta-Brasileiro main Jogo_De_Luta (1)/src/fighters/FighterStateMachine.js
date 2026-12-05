@@ -224,4 +224,18 @@ export default class FighterStateMachine {
     canCrouch() {
         return this.getPermissions().crouch;
     }
+
+    getSnapshot() {
+        return {
+            currentState: this.currentState,
+            previousState: this.previousState
+        };
+    }
+
+    // Restaura sem validar a transição: o estado salvo já
+    // foi alcançado por transições válidas.
+    restoreSnapshot(snapshot) {
+        this.currentState = snapshot.currentState;
+        this.previousState = snapshot.previousState;
+    }
 }

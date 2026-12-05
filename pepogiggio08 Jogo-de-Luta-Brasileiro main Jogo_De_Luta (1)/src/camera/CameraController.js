@@ -93,6 +93,22 @@ export default class CameraController {
     }
 
 
+    // A posição da câmera limita onde os lutadores podem
+    // ficar, então faz parte do estado da luta.
+    getState() {
+        return {
+            scrollX: this.camera.scrollX,
+            scrollY: this.camera.scrollY,
+            currentVerticalOffset: this.currentVerticalOffset
+        };
+    }
+
+    setState(state) {
+        this.camera.scrollX = state.scrollX;
+        this.camera.scrollY = state.scrollY;
+        this.currentVerticalOffset = state.currentVerticalOffset;
+    }
+
     applyCameraMovement(movement) {
         this.camera.scrollX += movement;
     }
